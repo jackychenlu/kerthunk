@@ -12,7 +12,11 @@ kerthunk('#delete', 'delete')
 
 遊戲按鈕按起來紮實，是因為好幾件小事在同一瞬間發生：短暫停頓、壓扁、晃動、幾顆粒子、一個聲音、一下震動。kerthunk 把這些配好時間，用在一般的 HTML 按鈕上。零依賴，也不附任何音檔或圖檔。
 
-> 0.1 版還沒發佈到 npm。想先試，請執行 `npm install && npm run build`，再打開 `site/dist/index.html`。
+```sh
+npm install kerthunk
+```
+
+想試玩，請下載這個 repo，執行 `npm install && npm run build`，再打開 `site/dist/index.html`。
 
 ## 預設效果與輕重
 

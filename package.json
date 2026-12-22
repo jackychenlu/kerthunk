@@ -1,22 +1,44 @@
 {
   "name": "kerthunk",
   "version": "0.1.0",
-  "private": true,
   "description": "Game-feel feedback for ordinary web buttons: hit-stop, shake, squash, particles, sound and haptics, tuned as one.",
-  "keywords": ["game-feel", "juice", "button", "microinteraction", "haptics", "hitstop", "screen-shake", "particles", "sound"],
+  "keywords": [
+    "game-feel",
+    "juice",
+    "button",
+    "microinteraction",
+    "haptics",
+    "hitstop",
+    "screen-shake",
+    "particles",
+    "sound"
+  ],
   "license": "MIT",
   "author": "jackychenlu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jackychenlu/kerthunk.git"
+  },
+  "homepage": "https://github.com/jackychenlu/kerthunk#readme",
+  "bugs": "https://github.com/jackychenlu/kerthunk/issues",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "files": ["dist", "README.zh-TW.md"],
+  "files": [
+    "dist",
+    "README.zh-TW.md"
+  ],
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
-    "test": "npm run build && node --test \"test/*.test.mjs\""
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "prepublishOnly": "npm test"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

@@ -12,7 +12,11 @@ kerthunk('#delete', 'delete')
 
 Games make a button feel solid by lining up several small things in the same instant: a short freeze, a squash, a shake, a few particles, a sound and a buzz. kerthunk does that for ordinary HTML buttons, with the timing already matched. It has no dependencies and ships no audio or image files.
 
-> Version 0.1 is not on npm yet. To try it, run `npm install && npm run build`, then open `site/dist/index.html`.
+```sh
+npm install kerthunk
+```
+
+To try the playground, clone the repo, run `npm install && npm run build`, then open `site/dist/index.html`.
 
 ## Presets and weights
 
