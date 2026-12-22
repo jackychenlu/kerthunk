@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kerthunk playground</title>
+<meta name="claude:search" content="A playground for kerthunk, a small JavaScript library that gives ordinary web buttons game feel: hit-stop, shake, squash, particles, sound and vibration. Two identical buttons sit side by side, one plain on white and one with the effect on bright orange. Pick a preset, weight and strength, then copy the code. Also known as UI juice, button feedback or microinteractions demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#161311);--ink:light-dark(#17120f,#f6efe9);--soft:light-dark(#6a5f57,#b5a89d);
+  --line:light-dark(#d9d2cb,#40372f);--fill:light-dark(#f3efeb,#241e1a);
+  --hot:light-dark(#ff5a1f,#f0551c);--coal:#17120f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Dela Gothic One","Noto Sans TC",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin-bottom:16px}
+p{margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+header.band{padding-block:20px}
+header .in{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+header p{flex:1 1 260px;color:var(--soft)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ring,var(--ink));outline-offset:3px}
+.quiet{background:none;border:1.5px solid var(--line);border-radius:10px;padding:6px 14px;font-weight:500}
+.quiet:hover{border-color:var(--ink)}
+
+.versus{display:grid;grid-template-columns:1fr 1fr;min-height:clamp(270px,44vh,420px);border-block:1.5px solid var(--coal)}
+.side{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:12px;padding:16px 10px;text-align:center}
+.side.off{background:light-dark(#fff,#1f1a17)}
+.side.on{background:var(--hot);color:var(--coal);--ring:var(--coal)}
+.side strong{font-size:18px}
+.side small{font-size:14px;min-height:2.9em;max-width:34ch}
+.off small{color:var(--soft)}
+.big{background:var(--coal);color:#fff;border:0;border-radius:16px;padding:20px clamp(14px,4vw,44px);font-size:clamp(18px,3.4vw,28px);font-weight:700}
+.off .big{background:light-dark(#17120f,#f6efe9);color:light-dark(#fff,#17120f)}
+
+fieldset{border:0;margin:0;padding:0}
+legend,.lab{padding:0;font-weight:700;margin-bottom:8px;display:block}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 48px}
+.controls>.wide{grid-column:1/-1}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opts label{position:relative;display:grid;place-items:center;min-height:48px;padding:6px 4px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-weight:500;line-height:1.2;font-size:15px;cursor:pointer}
+.opts input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts label:hover{border-color:var(--ink)}
+.opts label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opts label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot)}
+.row{display:flex;justify-content:space-between;gap:12px}
+.row output{font-variant-numeric:tabular-nums;font-weight:700}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 24px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.checks input{width:22px;height:22px;margin:0;accent-color:var(--hot);flex:none}
+
+.code{background:var(--coal);color:#fff;--ring:#fff}
+.code pre{margin:0 0 16px;overflow-x:auto;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.code .quiet{border-color:#6a5f57}.code .quiet:hover{border-color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.code p{color:#cbbfb5;font-size:15px;margin-top:12px;max-width:70ch}
+
+.track{display:grid;grid-template-columns:6.5em 1fr;gap:10px 12px;align-items:center;font-size:15px}
+.track i{display:block;position:relative;height:22px;background:var(--fill);border-radius:4px;overflow:hidden}
+.track b{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:4px;min-width:3px}
+.track .hot{background:var(--hot)}
+.note{color:var(--soft);font-size:15px;margin-top:14px;max-width:70ch}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px 56px}
+ul{list-style:none;margin:0;padding:0}
+#tasks li{display:flex;gap:8px;align-items:center;border-bottom:1.5px solid var(--line);padding:6px 0}
+#tasks span{flex:1;overflow-wrap:anywhere}
+#tasks li:has([aria-pressed=true]) span{color:var(--soft);text-decoration:line-through}
+#tasks .tick{width:44px;padding:0;display:grid;place-items:center}
+.tick::before{content:"";width:20px;height:20px;border:2px solid var(--ink);border-radius:6px}
+.tick[aria-pressed=true]::before{background:var(--hot);box-shadow:inset 0 0 0 3px var(--bg)}
+form{display:flex;gap:8px;margin-bottom:10px}
+form input{flex:1;font-size:16px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.solid{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:6px 18px;font-weight:700}
+.facts li{padding:10px 0;border-bottom:1.5px solid var(--line)}
+footer{font-size:14px;color:var(--soft)}
+footer a{color:inherit}
+@media(max-width:600px){header .in{justify-content:space-between}header p{order:3;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>kerthunk</h1>
+  <p data-t="lead">One line of code gives an ordinary web button some weight.</p>
+  <button class="quiet" id="lang" type="button" lang="zh-Hant">中文</button>
+</div></header>
+
+<main>
+<section class="versus" aria-label="Comparison" data-label="compare">
+  <div class="side off">
+    <strong data-t="without">Without</strong>
+    <button class="big" id="plain" type="button">Send</button>
+    <small data-t="plainNote">The same button, untouched.</small>
+  </div>
+  <div class="side on" id="stage">
+    <strong data-t="with">With kerthunk</strong>
+    <button class="big" id="demo" type="button">Send</button>
+    <small id="status" aria-live="polite"></small>
+  </div>
+</section>
+
+<section class="band"><div class="in controls">
+  <fieldset class="wide"><legend data-t="preset">What does the button do?</legend><div class="opts" id="presets"></div></fieldset>
+  <fieldset><legend data-t="weight">Weight</legend><div class="opts" id="weights"></div></fieldset>
+  <div>
+    <div class="row"><label class="lab" for="power" data-t="power">Strength</label><output id="powerOut" for="power">100%</output></div>
+    <input type="range" id="power" min="0" max="200" step="10" value="100">
+  </div>
+  <fieldset class="wide"><legend data-t="parts">Parts</legend><div class="checks">
+    <label><input type="checkbox" id="sound" checked><span data-t="sound">Sound</span></label>
+    <label><input type="checkbox" id="particles" checked><span data-t="particles">Particles</span></label>
+    <label><input type="checkbox" id="haptics" checked><span data-t="haptics">Vibration (Android)</span></label>
+    <label><input type="checkbox" id="shake"><span data-t="shake">Shake the orange panel too</span></label>
+    <label><input type="checkbox" id="reduce"><span data-t="reduce">Preview reduced motion</span></label>
+  </div></fieldset>
+</div></section>
+
+<section class="band code"><div class="in">
+  <h2 data-t="codeTitle">Take this one with you</h2>
+  <pre id="code" tabindex="0"></pre>
+  <div class="acts">
+    <button class="quiet" id="copyCode" type="button" data-t="copyCode">Copy code</button>
+    <button class="quiet" id="copyLink" type="button" data-t="copyLink">Copy link to these settings</button>
+    <span id="copied" role="status"></span>
+  </div>
+  <p data-t="codeNote">Version 0.1 is not on npm yet. Sound is off in the library unless you turn it on, which is why the code says so.</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2 data-t="insideTitle">What happens in that moment</h2>
+  <div class="track" id="track"></div>
+  <p class="note" id="trackNote"></p>
+</div></section>
+
+<section class="band" style="background:var(--fill)"><div class="in two">
+  <div>
+    <h2 data-t="realTitle">In a real interface</h2>
+    <form id="add"><input id="newTask" maxlength="60" autocomplete="off"><button class="solid" data-t="add">Add</button></form>
+    <ul id="tasks"></ul>
+    <p class="note" data-t="realNote">Sample tasks. These use the light and medium weights, which is about right for everyday buttons. Sound follows the switch above.</p>
+  </div>
+  <div>
+    <h2 data-t="careTitle">What it leaves alone</h2>
+    <ul class="facts">
+      <li data-t="fact1">Your click handler runs straight away. The pause is only visual.</li>
+      <li data-t="fact2">Enter and Space work like a tap, and focus never moves.</li>
+      <li data-t="fact3">With reduced motion on in the system, nothing moves: the button only dims briefly.</li>
+      <li data-t="fact4">Colours come from the button itself, so there is nothing to match.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+<footer class="band"><div class="in" data-t="foot">Every sound is synthesised in the browser. Typefaces: Dela Gothic One and Noto Sans TC, SIL Open Font License.</div></footer>
+
+<script>
+/* KERTHUNK */
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const PRESETS = Object.keys(Kerthunk.presets);
+const WEIGHTS = ['auto', ...Object.keys(Kerthunk.weights)];
+
+const words = {
+  en: {
+    names: { tap: 'Tap', toggle: 'Toggle', collect: 'Collect', send: 'Send', success: 'Success', error: 'Error', delete: 'Delete', levelup: 'Level up' },
+    buttons: { tap: 'OK', toggle: 'Turn on', collect: 'Collect', send: 'Send', success: 'Save', error: 'Sign in', delete: 'Delete', levelup: 'Upgrade' },
+    weights: { auto: 'Auto', light: 'Light', medium: 'Medium', heavy: 'Heavy' },
+    tracks: { hold: 'Hold', settle: 'Settle', particles: 'Particles', sound: 'Sound', buzz: 'Vibration' },
+    status: 'Tap both and compare.',
+    statusReduced: 'Reduced motion is on, so it only dims.',
+    note: (r) => `Total ${r.total} ms. The button is held squashed for ${r.stop} ms, then settles.`,
+    copied: 'Copied', failed: 'Copying was blocked. Select the code above instead.',
+    framed: 'This page’s own address now ends with these settings, so share that.',
+    tasks: ['Reply to the landlord', 'Book the dentist', 'Back up the photos'],
+    newTask: 'New task', del: 'Delete', done: 'Done', compare: 'Comparison',
+  },
+  zh: {
+    names: { tap: '點一下', toggle: '切換', collect: '收集', send: '送出', success: '成功', error: '錯誤', delete: '刪除', levelup: '升級' },
+    buttons: { tap: '確定', toggle: '開啟', collect: '領取', send: '送出', success: '儲存', error: '登入', delete: '刪除', levelup: '升級' },
+    weights: { auto: '自動', light: '輕', medium: '中', heavy: '重' },
+    tracks: { hold: '停頓', settle: '回彈', particles: '粒子', sound: '聲音', buzz: '震動' },
+    status: '兩邊都按按看。',
+    statusReduced: '目前是減少動態，所以只會變淡一下。',
+    note: (r) => `總共 ${r.total} 毫秒。按鈕先壓扁停住 ${r.stop} 毫秒，再彈回來。`,
+    copied: '已複製', failed: '瀏覽器擋下了複製，請直接選取上面的程式碼。',
+    framed: '這個頁面的網址結尾已經帶著這組設定，直接分享那個網址就好。',
+    tasks: ['回覆房東訊息', '預約牙醫', '備份照片'],
+    newTask: '新增待辦', del: '刪除', done: '完成', compare: '左右對照',
+    lead: '一行程式，讓普通的網頁按鈕按起來有份量。',
+    without: '沒有效果', with: '加上 kerthunk', plainNote: '同一顆按鈕，什麼都沒加。',
+    preset: '這顆按鈕是做什麼的？', weight: '輕重', power: '強度', parts: '要哪些效果',
+    sound: '聲音', particles: '粒子', haptics: '震動（Android）', shake: '橘色區塊也跟著晃', reduce: '預覽減少動態',
+    codeTitle: '把這組設定帶走', copyCode: '複製程式碼', copyLink: '複製這組設定的連結',
+    codeNote: '0.1 版還沒發佈到 npm。套件的聲音預設是關的，要自己打開，所以程式碼裡才會寫出來。',
+    insideTitle: '按下去的那一瞬間', realTitle: '放進真的介面', add: '新增',
+    realNote: '待辦是範例。這裡只用輕和中兩級，日常按鈕這樣剛好。聲音跟著上面的開關。',
+    careTitle: '它不會動到的東西',
+    fact1: '你的點擊程式會立刻執行，停頓只是畫面上的。',
+    fact2: 'Enter 和空白鍵跟點按一樣有效，焦點不會跑掉。',
+    fact3: '系統開了減少動態時，什麼都不會移動，按鈕只會變淡一下。',
+    fact4: '顏色取自按鈕本身，不用另外配色。',
+    foot: '所有聲音都在瀏覽器裡即時合成。字型：Dela Gothic One 與 Noto Sans TC，採 SIL 開放字型授權。',
+  },
+};
+for (const el of document.querySelectorAll('[data-t]')) words.en[el.dataset.t] = el.textContent;
+
+let lang = /^zh/i.test(navigator.language) ? 'zh' : 'en';
+const state = { preset: 'send', weight: 'auto', power: 100, sound: true, particles: true, haptics: true, shake: false };
+const FLAGS = { s: 'sound', p: 'particles', v: 'haptics', g: 'shake' };
+
+// Settings travel in the hash as letters, digits and hyphens: #delete-heavy-120-spv
+const toHash = () => [state.preset, state.weight, state.power,
+  Object.keys(FLAGS).filter((f) => state[FLAGS[f]]).join('') || 'x'].join('-');
+function fromHash() {
+  const [preset, weight, power, flags] = location.hash.slice(1).split('-');
+  if (!PRESETS.includes(preset) || !WEIGHTS.includes(weight) || !/^\d{1,3}$/.test(power) || !/^[spvgx]+$/.test(flags)) return;
+  Object.assign(state, { preset, weight, power: Math.min(200, Math.round(power / 10) * 10) });
+  for (const f in FLAGS) state[FLAGS[f]] = flags.includes(f);
+}
+
+const options = () => ({
+  ...(state.weight === 'auto' ? {} : { weight: state.weight }),
+  power: state.power / 100,
+  sound: state.sound, particles: state.particles, haptics: state.haptics,
+  stage: state.shake ? $('stage') : null,
+});
+const play = () => Kerthunk.hit($('demo'), state.preset, options());
+
+function source() {
+  const o = [];
+  if (state.weight !== 'auto') o.push(`weight: '${state.weight}'`);
+  if (state.power !== 100) o.push(`power: ${state.power / 100}`);
+  if (state.sound) o.push('sound: true');
+  if (!state.particles) o.push('particles: false');
+  if (!state.haptics) o.push('haptics: false');
+  if (state.shake) o.push("stage: '#panel'");
+  const tail = o.length ? `, { ${o.join(', ')} }` : '';
+  return `import { kerthunk } from 'kerthunk'\n\nkerthunk('#my-button', '${state.preset}'${tail})`;
+}
+
+function drawTrack() {
+  const t = words[lang], p = Kerthunk.presets[state.preset], power = state.power / 100;
+  const w = Kerthunk.weights[state.weight === 'auto' ? p.weight : state.weight];
+  const stop = Math.round(w.stop * power), total = stop + w.settle;
+  const beats = [];
+  if (state.haptics) p.buzz.reduce((at, b, i) => {
+    const len = b * w.buzz * (i % 2 ? 1 : power);
+    if (i % 2 === 0) beats.push([at, len]);
+    return at + len;
+  }, 0);
+  const rows = [
+    ['hold', [[0, stop]], 1],
+    ['settle', [[stop, w.settle]]],
+    ['particles', p.burst && state.particles ? [[0, 600]] : []],
+    ['sound', state.sound ? p.sound.map((n) => [n.at * 1000, n.len * 1000]) : []],
+    ['buzz', beats],
+  ].map(([k, bars, hot]) => [k, power ? bars : [], hot]);
+  const end = Math.max(total, ...rows.flatMap(([, bars]) => bars.map(([a, l]) => a + l)));
+  $('track').innerHTML = rows.map(([k, bars, hot]) => `<span>${t.tracks[k]}</span><i>${
+    bars.map(([a, l]) => `<b${hot ? ' class="hot"' : ''} style="left:${a / end * 100}%;width:${l / end * 100}%"></b>`).join('')}</i>`).join('');
+  $('trackNote').textContent = power ? t.note({ total, stop }) : '';
+}
+
+function status() {
+  $('status').textContent = words[lang][Kerthunk.isReduced() ? 'statusReduced' : 'status'];
+}
+
+function render() {
+  for (const id of ['sound', 'particles', 'haptics', 'shake']) $(id).checked = state[id];
+  for (const r of document.querySelectorAll('input[type=radio]')) r.checked = state[r.name] === r.value;
+  $('power').value = state.power;
+  $('powerOut').textContent = `${state.power}%`;
+  $('plain').textContent = $('demo').textContent = words[lang].buttons[state.preset];
+  $('code').textContent = source();
+  $('copied').textContent = '';
+  drawTrack();
+  status();
+}
+function change() {
+  if (location.hash.slice(1) !== toHash()) location.replace('#' + toHash());
+  render();
+}
+
+let tasks = [];
+function drawTasks() {
+  $('tasks').replaceChildren(...tasks.map((task) => {
+    const li = document.createElement('li'), tick = document.createElement('button'),
+      text = document.createElement('span'), del = document.createElement('button');
+    tick.type = del.type = 'button';
+    tick.className = 'quiet tick';
+    tick.setAttribute('aria-label', `${words[lang].done}: ${task.text}`);
+    tick.setAttribute('aria-pressed', task.done);
+    text.textContent = task.text;
+    del.className = 'quiet';
+    del.textContent = words[lang].del;
+    del.setAttribute('aria-label', `${words[lang].del}: ${task.text}`);
+    tick.onclick = () => {
+      task.done = !task.done;
+      tick.setAttribute('aria-pressed', task.done);
+      Kerthunk.hit(tick, task.done ? 'collect' : 'toggle', { sound: state.sound });
+    };
+    del.onclick = async () => {
+      if (!tasks.includes(task)) return;
+      tasks = tasks.filter((x) => x !== task);
+      await Kerthunk.hit(del, 'delete', { sound: state.sound, weight: 'medium' }).finished;
+      // Hand focus on, or a keyboard user is thrown back to the top of the page.
+      const next = li.nextElementSibling ?? li.previousElementSibling;
+      if (li.contains(document.activeElement)) (next?.lastElementChild ?? $('newTask')).focus();
+      li.remove();
+    };
+    li.append(tick, text, del);
+    return li;
+  }));
+}
+$('add').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('newTask').value.trim(), button = e.target.querySelector('button');
+  Kerthunk.hit(button, text ? 'send' : 'error', { sound: state.sound, weight: 'light' });
+  if (!text) return $('newTask').focus();
+  tasks.push({ text, done: false });
+  $('newTask').value = '';
+  drawTasks();
+};
+
+function translate() {
+  const t = words[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
+  document.querySelector('[data-label]').setAttribute('aria-label', t.compare);
+  $('lang').textContent = lang === 'zh' ? 'English' : '中文';
+  $('lang').lang = lang === 'zh' ? 'en' : 'zh-Hant';
+  $('newTask').placeholder = t.newTask;
+  $('newTask').setAttribute('aria-label', t.newTask);
+  const radio = (group, list, label) => list.map((v) =>
+    `<label><input type="radio" name="${group}" id="${group}-${v}" value="${v}"><span>${label[v]}</span></label>`).join('');
+  $('presets').innerHTML = radio('preset', PRESETS, t.names);
+  $('weights').innerHTML = radio('weight', WEIGHTS, t.weights);
+  // Only the untouched samples change language. What someone typed stays as typed.
+  const samples = [words.en.tasks, words.zh.tasks];
+  tasks = tasks.map((x) => {
+    const i = Math.max(...samples.map((s) => s.indexOf(x.text)));
+    return i < 0 ? x : { ...x, text: t.tasks[i] };
+  });
+  drawTasks();
+  render();
+}
+
+$('demo').onclick = play;
+$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; translate(); };
+document.querySelector('.controls').addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'reduce') {
+    Kerthunk.configure({ reducedMotion: el.checked ? 'always' : 'auto' });
+    return render();
+  }
+  if (el.type === 'radio') state[el.name] = el.value;
+  else if (el.id === 'power') state.power = +el.value;
+  else state[el.id] = el.checked;
+  if (el.id === 'sound') Kerthunk.mute(!el.checked);
+  change();
+});
+// Hearing and seeing the new setting beats reading about it, but not on every slider step.
+document.querySelector('.controls').addEventListener('change', play);
+
+async function copy(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copied').textContent = done;
+  } catch {
+    $('copied').textContent = words[lang].failed;
+  }
+}
+$('copyCode').onclick = () => copy($('code').textContent, words[lang].copied);
+$('copyLink').onclick = () => {
+  if (location.hash.slice(1) !== toHash()) location.replace('#' + toHash());
+  // Inside someone else's frame, this page's address is not the one people can open.
+  if (window.top !== window) $('copied').textContent = words[lang].framed;
+  else copy(location.href, words[lang].copied);
+};
+addEventListener('hashchange', () => { fromHash(); render(); });
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', status);
+
+fromHash();
+Kerthunk.mute(!state.sound);
+tasks = words[lang].tasks.map((text, i) => ({ text, done: i === 1 }));
+translate();
+}
+</script>
+</body>
+</html>
