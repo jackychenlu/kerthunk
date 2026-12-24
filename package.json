@@ -16,6 +16,7 @@
   "files": ["dist", "README.zh-TW.md"],
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
+    "prepare": "npm run build",
     "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "devDependencies": {

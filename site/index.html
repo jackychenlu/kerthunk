@@ -118,6 +118,8 @@ footer a{color:inherit}
     <label><input type="checkbox" id="particles" checked><span data-t="particles">Particles</span></label>
     <label><input type="checkbox" id="haptics" checked><span data-t="haptics">Vibration (Android)</span></label>
     <label><input type="checkbox" id="shake"><span data-t="shake">Shake the orange panel too</span></label>
+    <label><input type="checkbox" id="combo"><span data-t="combo">Climb when pressed quickly</span></label>
+    <label><input type="checkbox" id="hold"><span data-t="hold">Hold to confirm</span></label>
     <label><input type="checkbox" id="reduce"><span data-t="reduce">Preview reduced motion</span></label>
   </div></fieldset>
 </div></section>
@@ -130,7 +132,7 @@ footer a{color:inherit}
     <button class="quiet" id="copyLink" type="button" data-t="copyLink">Copy link to these settings</button>
     <span id="copied" role="status"></span>
   </div>
-  <p data-t="codeNote">Version 0.1 is not on npm yet. Sound is off in the library unless you turn it on, which is why the code says so.</p>
+  <p data-t="codeNote">It is not on npm. Install it from GitHub with: npm install --allow-git=root github:jackychenlu/kerthunk. Sound is off in the library unless you turn it on, which is why the code says so.</p>
 </div></section>
 
 <section class="band"><div class="in">
@@ -174,7 +176,7 @@ const words = {
     buttons: { tap: 'OK', toggle: 'Turn on', collect: 'Collect', send: 'Send', success: 'Save', error: 'Sign in', delete: 'Delete', levelup: 'Upgrade' },
     weights: { auto: 'Auto', light: 'Light', medium: 'Medium', heavy: 'Heavy' },
     tracks: { hold: 'Hold', settle: 'Settle', particles: 'Particles', sound: 'Sound', buzz: 'Vibration' },
-    status: 'Tap both and compare.',
+    status: 'Tap both and compare.', statusHold: 'Press and hold the orange side’s button.', statusTap: 'Too short. Keep holding until it fills up.', statusHeld: 'Done. A slip of the finger cannot do that.',
     statusReduced: 'Reduced motion is on, so it only dims.',
     note: (r) => `Total ${r.total} ms. The button is held squashed for ${r.stop} ms, then settles.`,
     copied: 'Copied', failed: 'Copying was blocked. Select the code above instead.',
@@ -187,7 +189,7 @@ const words = {
     buttons: { tap: '確定', toggle: '開啟', collect: '領取', send: '送出', success: '儲存', error: '登入', delete: '刪除', levelup: '升級' },
     weights: { auto: '自動', light: '輕', medium: '中', heavy: '重' },
     tracks: { hold: '停頓', settle: '回彈', particles: '粒子', sound: '聲音', buzz: '震動' },
-    status: '兩邊都按按看。',
+    status: '兩邊都按按看。', statusHold: '按住橘色這邊的按鈕。', statusTap: '太短了，按住直到填滿。', statusHeld: '完成。手滑是按不出來的。',
     statusReduced: '目前是減少動態，所以只會變淡一下。',
     note: (r) => `總共 ${r.total} 毫秒。按鈕先壓扁停住 ${r.stop} 毫秒，再彈回來。`,
     copied: '已複製', failed: '瀏覽器擋下了複製，請直接選取上面的程式碼。',
@@ -197,9 +199,9 @@ const words = {
     lead: '一行程式，讓普通的網頁按鈕按起來有份量。',
     without: '沒有效果', with: '加上 kerthunk', plainNote: '同一顆按鈕，什麼都沒加。',
     preset: '這顆按鈕是做什麼的？', weight: '輕重', power: '強度', parts: '要哪些效果',
-    sound: '聲音', particles: '粒子', haptics: '震動（Android）', shake: '橘色區塊也跟著晃', reduce: '預覽減少動態',
+    sound: '聲音', particles: '粒子', haptics: '震動（Android）', shake: '橘色區塊也跟著晃', reduce: '預覽減少動態', combo: '連按時越來越高', hold: '按住才算數',
     codeTitle: '把這組設定帶走', copyCode: '複製程式碼', copyLink: '複製這組設定的連結',
-    codeNote: '0.1 版還沒發佈到 npm。套件的聲音預設是關的，要自己打開，所以程式碼裡才會寫出來。',
+    codeNote: '沒有發佈到 npm，請從 GitHub 安裝：npm install --allow-git=root github:jackychenlu/kerthunk。套件的聲音預設是關的，要自己打開，所以程式碼裡才會寫出來。',
     insideTitle: '按下去的那一瞬間', realTitle: '放進真的介面', add: '新增',
     realNote: '待辦是範例。這裡只用輕和中兩級，日常按鈕這樣剛好。聲音跟著上面的開關。',
     careTitle: '它不會動到的東西',
@@ -213,15 +215,15 @@ const words = {
 for (const el of document.querySelectorAll('[data-t]')) words.en[el.dataset.t] = el.textContent;
 
 let lang = /^zh/i.test(navigator.language) ? 'zh' : 'en';
-const state = { preset: 'send', weight: 'auto', power: 100, sound: true, particles: true, haptics: true, shake: false };
-const FLAGS = { s: 'sound', p: 'particles', v: 'haptics', g: 'shake' };
+const state = { preset: 'send', weight: 'auto', power: 100, sound: true, particles: true, haptics: true, shake: false, combo: false, hold: false };
+const FLAGS = { s: 'sound', p: 'particles', v: 'haptics', g: 'shake', c: 'combo', h: 'hold' };
 
 // Settings travel in the hash as letters, digits and hyphens: #delete-heavy-120-spv
 const toHash = () => [state.preset, state.weight, state.power,
   Object.keys(FLAGS).filter((f) => state[FLAGS[f]]).join('') || 'x'].join('-');
 function fromHash() {
   const [preset, weight, power, flags] = location.hash.slice(1).split('-');
-  if (!PRESETS.includes(preset) || !WEIGHTS.includes(weight) || !/^\d{1,3}$/.test(power) || !/^[spvgx]+$/.test(flags)) return;
+  if (!PRESETS.includes(preset) || !WEIGHTS.includes(weight) || !/^\d{1,3}$/.test(power) || !/^[spvgchx]+$/.test(flags)) return;
   Object.assign(state, { preset, weight, power: Math.min(200, Math.round(power / 10) * 10) });
   for (const f in FLAGS) state[FLAGS[f]] = flags.includes(f);
 }
@@ -231,6 +233,7 @@ const options = () => ({
   power: state.power / 100,
   sound: state.sound, particles: state.particles, haptics: state.haptics,
   stage: state.shake ? $('stage') : null,
+  combo: state.combo && !state.hold,
 });
 const play = () => Kerthunk.hit($('demo'), state.preset, options());
 
@@ -242,6 +245,11 @@ function source() {
   if (!state.particles) o.push('particles: false');
   if (!state.haptics) o.push('haptics: false');
   if (state.shake) o.push("stage: '#panel'");
+  if (state.combo && !state.hold) o.push('combo: true');
+  if (state.hold) {
+    const lines = [...o, 'onHold() { /* do it */ }', 'onTap() { /* too short, or a screen reader: ask first */ }'];
+    return `import { hold } from 'kerthunk'\n\nhold('#my-button', '${state.preset}', {\n${lines.map((l) => `  ${l},\n`).join('')}})`;
+  }
   const tail = o.length ? `, { ${o.join(', ')} }` : '';
   return `import { kerthunk } from 'kerthunk'\n\nkerthunk('#my-button', '${state.preset}'${tail})`;
 }
@@ -270,17 +278,26 @@ function drawTrack() {
 }
 
 function status() {
-  $('status').textContent = words[lang][Kerthunk.isReduced() ? 'statusReduced' : 'status'];
+  $('status').textContent = words[lang][state.hold ? 'statusHold' : Kerthunk.isReduced() ? 'statusReduced' : 'status'];
+}
+
+let holdOff = null;
+function wireHold() {
+  holdOff?.();
+  const say = (key) => () => { $('status').textContent = words[lang][key]; };
+  holdOff = state.hold ? Kerthunk.hold($('demo'), state.preset, { ...options(), onHold: say('statusHeld'), onTap: say('statusTap') }) : null;
 }
 
 function render() {
-  for (const id of ['sound', 'particles', 'haptics', 'shake']) $(id).checked = state[id];
+  for (const id of ['sound', 'particles', 'haptics', 'shake', 'combo', 'hold']) $(id).checked = state[id];
   for (const r of document.querySelectorAll('input[type=radio]')) r.checked = state[r.name] === r.value;
   $('power').value = state.power;
   $('powerOut').textContent = `${state.power}%`;
   $('plain').textContent = $('demo').textContent = words[lang].buttons[state.preset];
   $('code').textContent = source();
   $('copied').textContent = '';
+  $('combo').disabled = state.hold;
+  wireHold();
   drawTrack();
   status();
 }
@@ -385,7 +402,11 @@ $('copyLink').onclick = () => {
   if (window.top !== window) $('copied').textContent = words[lang].framed;
   else copy(location.href, words[lang].copied);
 };
-addEventListener('hashchange', () => { fromHash(); render(); });
+addEventListener('hashchange', () => {
+  if (location.hash.slice(1) === toHash()) return; // Our own change. Drawing again would drop a press.
+  fromHash();
+  render();
+});
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', status);
 
 fromHash();

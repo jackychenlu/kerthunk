@@ -29,13 +29,13 @@ function start(): AudioContext | null {
  * Everything is synthesised here; the package ships no audio files.
  * Call it from a user gesture, or the browser keeps the context suspended.
  */
-export function sing(r: Recipe, volume: number) {
+export function sing(r: Recipe, volume: number, lift = 1) {
   const ctx = start();
   if (!ctx || !master || r.gain <= 0 || volume <= 0) return;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   master.gain.value = Math.min(1, volume);
   // Repeating the exact same sound is tiring, so each hit drifts by up to 3%.
-  const pitch = r.pitch * (0.97 + Math.random() * 0.06);
+  const pitch = r.pitch * lift * (0.97 + Math.random() * 0.06);
   const now = ctx.currentTime + 0.005;
 
   for (const note of r.preset.sound) {
@@ -75,6 +75,34 @@ export function sing(r: Recipe, volume: number) {
     source.start(at);
     source.stop(end + 0.02);
   }
+}
+
+/** A quiet tone that climbs while a button is held. Returns what stops it. */
+export function rise(ms: number, volume: number, pitch: number): () => void {
+  const ctx = start();
+  if (!ctx || !master || volume <= 0) return () => {};
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  master.gain.value = Math.min(1, volume);
+  const now = ctx.currentTime + 0.005;
+  const end = now + ms / 1000;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, now);
+  env.gain.exponentialRampToValueAtTime(0.3, end);
+  env.connect(master);
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(110 * pitch, now);
+  osc.frequency.exponentialRampToValueAtTime(330 * pitch, end);
+  osc.connect(env);
+  osc.onended = () => env.disconnect();
+  osc.start(now);
+  osc.stop(end);
+  return () => {
+    // Ending a wave mid-swing clicks, so fade it over a few milliseconds.
+    env.gain.cancelScheduledValues(ctx.currentTime);
+    env.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    osc.stop(ctx.currentTime + 0.06);
+  };
 }
 
 /** Cut whatever is still ringing. */

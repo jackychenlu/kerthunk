@@ -12,7 +12,17 @@ kerthunk('#delete', 'delete')
 
 Games make a button feel solid by lining up several small things in the same instant: a short freeze, a squash, a shake, a few particles, a sound and a buzz. kerthunk does that for ordinary HTML buttons, with the timing already matched. It has no dependencies and ships no audio or image files.
 
-> Version 0.1 is not on npm yet. To try it, run `npm install && npm run build`, then open `site/dist/index.html`.
+## Install
+
+It is not on npm. Install it from GitHub:
+
+```sh
+npm install --allow-git=root github:jackychenlu/kerthunk
+```
+
+npm 12 refuses GitHub packages without that flag; older versions ignore it. It may also warn about a blocked install script. That is fine: the package arrives already built.
+
+No bundler? Run `npm install` in a copy of this repository and take `dist/kerthunk.min.js`. In a `<script>` tag it gives you a global `Kerthunk`. `site/dist/index.html` is a playground where you can try every setting and copy the code.
 
 ## Presets and weights
 
@@ -67,6 +77,44 @@ await hit(row, 'delete').finished
 row.remove()
 ```
 
+### Hold to confirm
+
+For steps that are hard to undo. The button fills up and shivers while it is held, and lands with full weight:
+
+```js
+import { hold } from 'kerthunk'
+
+hold('#wipe', 'delete', {
+  ms: 900,
+  onHold: () => wipe(),
+  onTap: () => confirmDialog.showModal(),
+})
+```
+
+Letting go early, sliding off or losing focus cancels it. Enter and Space can be held too. `onTap` runs after a short press, and when a screen reader or switch clicks the button without holding. Give those people another way to confirm there.
+
+In HTML, add `data-kerthunk-hold="900"` and listen for the `kerthunk:hold` event. Plain clicks on these buttons are swallowed, so nothing happens by accident.
+
+### Combos
+
+With `combo: true` (or `data-kerthunk-combo`), quick repeats climb: each hit within a second of the last sounds higher and lands a little harder, up to eight steps.
+
+```js
+kerthunk('.coin', 'collect', { combo: true, sound: true })
+```
+
+### Your own presets
+
+Start from a built-in one and change what you like. The name then works everywhere, `data-kerthunk` included.
+
+```js
+import { definePreset } from 'kerthunk'
+
+definePreset('launch', { from: 'send', weight: 'heavy', lunge: 6 })
+```
+
+You can change `weight`, `squash`, `shake`, `lift`, `lunge`, `burst`, `sound` and `buzz`. They are explained in [src/types.ts](src/types.ts), and [src/recipes.ts](src/recipes.ts) has the built-in ones to copy from. A mistake throws right there, not on the first click.
+
 ### Options
 
 | Option | Default | |
@@ -77,6 +125,7 @@ row.remove()
 | `particles` | `true` | |
 | `haptics` | `true` | where the browser can vibrate |
 | `colors` | taken from the button | array of CSS colours |
+| `combo` | `false` | quick repeats climb |
 | `stage` | none | an element or selector that shakes too, and whose running animations freeze during the hit-stop |
 
 `configure({ power, sound, haptics, particles, volume, reducedMotion })` changes the defaults for the whole page. `mute()` silences everything, even buttons that ask for sound, and `mute(false)` undoes it. Remembering the choice between visits is up to your app.
@@ -84,8 +133,8 @@ row.remove()
 ## What it is careful about
 
 - **Your click handler is never delayed.** The hit-stop is visual only.
-- **Keyboard and assistive tech.** It listens for `click`, so Enter and Space work. It never moves focus or cancels an event. Disabled and `aria-disabled` buttons stay still.
-- **Reduced motion.** With `prefers-reduced-motion`, nothing moves and nothing vibrates. The button dims briefly instead, fewer than three times a second. No option overrides the system setting.
+- **Keyboard and assistive tech.** It listens for `click`, so Enter and Space work. It never moves focus or cancels an event, except on `hold` buttons, whose clicks it takes over. Disabled and `aria-disabled` buttons stay still.
+- **Reduced motion.** With `prefers-reduced-motion`, nothing moves and nothing vibrates. The button dims briefly instead, fewer than three times a second. A held button still fills up, without shivering. No option overrides the system setting.
 - **Sound is off until you turn it on.**
 - **Nothing left behind.** Movement is added on top of the element's own transform and disappears afterwards. The particle canvas ignores the pointer and is removed after each burst.
 
@@ -108,7 +157,7 @@ npm install
 npm test
 ```
 
-The tests run in jsdom with stand-ins for animation, canvas, audio and vibration. They check the logic and the numbers, not how it looks or sounds.
+The tests run in jsdom with stand-ins for animation, canvas, audio and vibration. They check the logic and the numbers, not how it looks or sounds. The hold and combo effects have not been tried by a person in a real browser yet.
 
 ## Credits
 

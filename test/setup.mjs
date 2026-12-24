@@ -28,6 +28,8 @@ window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {
 
 const param = () => ({
   value: 0,
+  cancelScheduledValues() {},
+  setTargetAtTime() {},
   setValueAtTime(v) { this.value = v; this.points = [...(this.points ?? []), v]; },
   exponentialRampToValueAtTime(v) {
     if (!(v > 0)) throw new RangeError('ramp target must be positive');
@@ -57,6 +59,7 @@ const define = (key, value) => Object.defineProperty(globalThis, key, { value, c
 define('window', window);
 define('document', window.document);
 define('Element', window.Element);
+define('CustomEvent', window.CustomEvent);
 define('getComputedStyle', window.getComputedStyle.bind(window));
 define('requestAnimationFrame', window.requestAnimationFrame.bind(window));
 define('cancelAnimationFrame', window.cancelAnimationFrame.bind(window));

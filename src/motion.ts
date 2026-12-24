@@ -62,6 +62,27 @@ export function rattle(stage: Element, r: Recipe) {
 /** The reduced-motion stand-in: one soft fade, no movement. */
 export const dim = (el: Element) => play(el, [{ opacity: 0.65 }, { opacity: 1 }], 180, 'replace');
 
+/**
+ * The wait while a button is held: it fills from the left and shivers more and
+ * more. With reduced motion only the fill is left, because that is information.
+ */
+export function charge(el: Element, r: Recipe, ms: number, still: boolean): Animation | null {
+  const width = el.getBoundingClientRect().width;
+  const steps = still ? 1 : Math.max(8, Math.round(ms / 30));
+  const reach = Math.min(3, 0.6 + r.press * 0.5);
+  const frames: Keyframe[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const shake = reach * t * t;
+    frames.push({
+      // Drawn under the label and above the background, with nothing added to the page.
+      boxShadow: `inset ${n(width * t)}px 0 0 0 color-mix(in srgb, currentColor 28%, transparent)`,
+      ...(still ? {} : { transform: `translate(${n(i % 2 ? shake : -shake)}px, ${n(r.press * 0.5 * t)}px)` }),
+    });
+  }
+  return play(el, frames, ms, 'add');
+}
+
 const frozen = new Map<Animation, number>();
 let thaw: ReturnType<typeof setTimeout> | undefined;
 
