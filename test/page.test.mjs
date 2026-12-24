@@ -51,6 +51,33 @@ test('the code matches the controls and names a preset the library has', () => {
   window.close();
 });
 
+test('hold to confirm: the code changes, a tap explains, and holding lands', async () => {
+  const { $, pick, window, errors, animated } = open('#delete-auto-100-pv');
+  pick('hold');
+  assert.equal(window.location.hash, '#delete-auto-100-pvh');
+  assert.match($('code').textContent, /^import \{ hold \} from 'kerthunk'\n\nhold\('#my-button', 'delete', \{\n {2}onHold\(\)/);
+  animated.length = 0;
+  $('demo').click();
+  assert.match($('status').textContent, /Too short/);
+  assert.equal(animated.length, 0);
+  $('demo').dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  assert.match($('status').textContent, /^Done/);
+  pick('hold');
+  $('demo').click();
+  assert.match($('code').textContent, /^import \{ kerthunk \}/);
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test('combo shows in the code and the link', () => {
+  const { $, pick, window } = open('#collect-auto-100-p');
+  pick('combo');
+  assert.equal(window.location.hash, '#collect-auto-100-pc');
+  assert.match($('code').textContent, /combo: true/);
+  window.close();
+});
+
 test('a shared link restores every setting', () => {
   const { $, window } = open('#error-heavy-40-g');
   assert.equal($('preset-error').checked, true);

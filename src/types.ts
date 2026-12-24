@@ -1,8 +1,11 @@
 export type Weight = 'light' | 'medium' | 'heavy';
 
-export type PresetName =
+export type BuiltInPreset =
   | 'tap' | 'toggle' | 'collect' | 'send'
   | 'success' | 'error' | 'delete' | 'levelup';
+
+/** A built-in preset, or one you added with `definePreset`. */
+export type PresetName = BuiltInPreset | (string & {});
 
 /** How hard each weight hits. Presets add character on top of these numbers. */
 export interface WeightSpec {
@@ -58,6 +61,12 @@ export interface Preset {
   buzz: readonly number[];
 }
 
+/** Your own preset: a built-in one, with the parts you want to change. */
+export interface PresetChanges extends Partial<Preset> {
+  /** The preset to start from. `tap` by default. */
+  from?: PresetName;
+}
+
 export interface HitOptions {
   /** Override the preset's own weight. */
   weight?: Weight;
@@ -70,6 +79,11 @@ export interface HitOptions {
   particles?: boolean;
   /** Particle colours. By default they come from the element itself. */
   colors?: readonly string[];
+  /**
+   * Quick repeats climb: each hit within a second of the last sounds higher and
+   * lands a little harder, up to eight steps. For counters and collecting.
+   */
+  combo?: boolean;
   /**
    * A surrounding element that shakes too, and whose running CSS/WAAPI
    * animations freeze during the hit-stop. Off by default.

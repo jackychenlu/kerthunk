@@ -1,4 +1,4 @@
-import type { HitOptions, Preset, PresetName, Weight, WeightSpec } from './types.js';
+import type { BuiltInPreset, HitOptions, Preset, PresetChanges, PresetName, Weight, WeightSpec } from './types.js';
 
 export const weights: Readonly<Record<Weight, WeightSpec>> = {
   light:  { stop: 16, settle: 170, squash: 0.03, shake: 1,   press: 1, particles: 4,  buzz: 8,  gain: 0.5,  pitch: 1.15 },
@@ -6,7 +6,7 @@ export const weights: Readonly<Record<Weight, WeightSpec>> = {
   heavy:  { stop: 80, settle: 430, squash: 0.12, shake: 5,   press: 4, particles: 18, buzz: 26, gain: 1,    pitch: 0.8 },
 };
 
-export const presets: Readonly<Record<PresetName, Preset>> = {
+const builtIn: Record<BuiltInPreset, Preset> = {
   tap: {
     weight: 'light', squash: 1, shake: [0, 0], lift: 0, lunge: 0, burst: null, buzz: [1],
     sound: [
@@ -74,6 +74,53 @@ export const presets: Readonly<Record<PresetName, Preset>> = {
   },
 };
 
+const table: Record<string, Preset> = builtIn;
+/** Every preset there is: the built-in ones and your own. */
+export const presets: Readonly<Record<string, Preset>> = table;
+const fixed = new Set(Object.keys(builtIn));
+
+const SHAPES = ['chip', 'spark', 'plus'];
+const WAVES = ['sine', 'square', 'sawtooth', 'triangle'];
+const real = (...values: unknown[]) => values.every((v) => typeof v === 'number' && Number.isFinite(v));
+const above = (...values: unknown[]) => real(...values) && (values as number[]).every((v) => v > 0);
+
+function problem(p: Preset): string | null {
+  if (!isWeight(p.weight)) return 'weight must be light, medium or heavy';
+  if (!real(p.squash, p.lift, p.lunge)) return 'squash, lift and lunge must be numbers';
+  if (!Array.isArray(p.shake) || p.shake.length !== 2 || !real(...p.shake)) return 'shake must be two numbers, [x, y]';
+  if (!Array.isArray(p.buzz) || !p.buzz.every((b) => real(b) && b >= 0)) return 'buzz must be a list of numbers, 0 or more';
+  const b = p.burst;
+  if (b && (!SHAPES.includes(b.shape) || !real(b.spread, b.speed, b.gravity) || !(b.angle === null || real(b.angle)))) {
+    return 'burst needs shape (chip, spark or plus), angle (a number or null), spread, speed and gravity';
+  }
+  if (!Array.isArray(p.sound)) return 'sound must be a list of notes';
+  for (const note of p.sound) {
+    if (note?.kind !== 'tone' && note?.kind !== 'noise') return "a note's kind must be tone or noise";
+    if (note.kind === 'tone' && !WAVES.includes(note.wave)) return `a tone's wave must be one of ${WAVES.join(', ')}`;
+    // Web Audio throws on a pitch of 0, and a hit would then lose its sound without a word.
+    if (!above(note.from, note.to, note.len) || !real(note.at, note.gain) || note.at < 0) return 'a note needs from, to and len above 0, plus at and gain';
+  }
+  return null;
+}
+
+/**
+ * Add a preset of your own, built on an existing one. Use its name anywhere a
+ * preset name goes, `data-kerthunk` included. Mistakes throw here, not on a click.
+ */
+export function definePreset(name: string, { from = 'tap', ...changes }: PresetChanges = {}): string {
+  if (!/^[a-z][\w-]*$/i.test(name) || name in Object.prototype) throw new TypeError(`kerthunk: "${name}" cannot be a preset name. Use letters, digits and hyphens.`);
+  if (fixed.has(name)) throw new TypeError(`kerthunk: "${name}" is built in. Pick another name.`);
+  if (!isPreset(from)) throw new TypeError(`kerthunk: unknown preset "${String(from)}". Use one of: ${Object.keys(table).join(', ')}.`);
+  const given = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
+  const unknown = Object.keys(given).find((key) => !(key in table[from]!));
+  if (unknown) throw new TypeError(`kerthunk: a preset has no "${unknown}".`);
+  const preset = structuredClone({ ...table[from]!, ...given }) as Preset;
+  const wrong = problem(preset);
+  if (wrong) throw new TypeError(`kerthunk: preset "${name}": ${wrong}.`);
+  table[name] = preset;
+  return name;
+}
+
 /** Weight and preset multiplied out, with `power` applied: what the effects read. */
 export interface Recipe {
   weight: Weight;
@@ -107,7 +154,7 @@ export function resolve(name: PresetName, options: Pick<HitOptions, 'weight' | '
   if (!isPreset(name)) {
     throw new TypeError(`kerthunk: unknown preset "${String(name)}". Use one of: ${Object.keys(presets).join(', ')}.`);
   }
-  const preset = presets[name];
+  const preset = presets[name]!;
   const weight = options.weight ?? preset.weight;
   if (!isWeight(weight)) {
     throw new TypeError(`kerthunk: unknown weight "${String(weight)}". Use light, medium or heavy.`);

@@ -1,11 +1,14 @@
-import { dim, freeze, rattle, thump } from './motion.js';
+import { isHeld, listenForHold } from './hold.js';
+import type { HoldOptions } from './hold.js';
+import { charge, dim, freeze, rattle, thump } from './motion.js';
 import { colorsOf, emit, spawn } from './particles.js';
-import { clampPower, isPreset, presets, resolve, weights } from './recipes.js';
-import { hush, sing } from './sound.js';
+import { clampPower, definePreset, isPreset, presets, resolve, weights } from './recipes.js';
+import { hush, rise, sing } from './sound.js';
 import type { Config, Hit, HitOptions, PresetName } from './types.js';
 
-export { presets, weights };
+export { definePreset, presets, weights };
 export type * from './types.js';
+export type { HoldOptions } from './hold.js';
 
 export type Target = string | Element | Iterable<Element>;
 
@@ -64,18 +67,36 @@ const MIN_GAP = 70;
 /** The reduced version changes brightness, so it is held under three times a second. */
 const MIN_GAP_REDUCED = 350;
 
+const streaks = new WeakMap<Element, { count: number; at: number }>();
+const STREAK_GAP = 1000;
+/** A major pentatonic scale: any two of its notes sound fine together. */
+const CLIMB = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+
+function climb(el: Element, now: number): number {
+  const last = streaks.get(el);
+  const count = last && now - last.at < STREAK_GAP ? Math.min(CLIMB.length - 1, last.count + 1) : 0;
+  streaks.set(el, { count, at: now });
+  return count;
+}
+
 /** Fire the feedback on an element right now, for example when a request succeeds. */
 export function hit(el: Element, preset: PresetName = 'tap', options: HitOptions = {}): Hit {
   const power = clampPower(options.power ?? 1) * clampPower(config.power);
-  const recipe = resolve(preset, { weight: options.weight, power });
+  let recipe = resolve(preset, { weight: options.weight, power });
   if (!browser() || !el || power <= 0) return DONE;
 
   const reduced = isReduced();
   const now = performance.now();
   if (now - (lastHit.get(el) ?? -Infinity) < (reduced ? MIN_GAP_REDUCED : MIN_GAP)) return DONE;
   lastHit.set(el, now);
+  let lift = 1;
+  if (options.combo) {
+    const step = climb(el, now);
+    lift = 2 ** (CLIMB[step]! / 12);
+    recipe = resolve(preset, { weight: options.weight, power: power * (1 + step * 0.06) });
+  }
 
-  if ((options.sound ?? config.sound) && !muted) attempt(() => sing(recipe, config.volume));
+  if ((options.sound ?? config.sound) && !muted) attempt(() => sing(recipe, config.volume, lift));
 
   const animations: (Animation | null)[] = [];
   if (reduced) {
@@ -105,7 +126,7 @@ export function hit(el: Element, preset: PresetName = 'tap', options: HitOptions
 const claimed = new WeakSet<Event>();
 
 function respond(event: Event, el: Element, preset: PresetName, options?: HitOptions) {
-  if (claimed.has(event) || el.matches(':disabled') || el.closest('[aria-disabled="true"]')) return;
+  if (claimed.has(event) || isHeld(el) || el.matches(':disabled') || el.closest('[aria-disabled="true"]')) return;
   claimed.add(event);
   hit(el, preset, options);
 }
@@ -138,18 +159,93 @@ export function kerthunk(target: Target, preset: PresetName = 'tap', options?: H
   return () => elements.forEach((el) => el.removeEventListener('click', listener, true));
 }
 
-let autoOff: (() => void) | null = null;
+const HOLD_MS = 700;
+/** Shorter than this is a tap, longer than this and people give up. */
+const holdTime = (ms: unknown) => {
+  const value = Number(ms);
+  return Number.isFinite(value) && value > 0 ? Math.min(5000, Math.max(200, value)) : HOLD_MS;
+};
 
-/** Wire up every `data-kerthunk="send"` in the page, now and later. */
-export function auto(): () => void {
+function holding(find: (from: EventTarget | null) => Element | null, settings: (el: Element) => { preset: PresetName; options: HoldOptions }) {
+  return listenForHold(
+    find,
+    (el) => {
+      const { ms, onHold, onTap } = settings(el).options;
+      return { ms: holdTime(ms), onHold, onTap };
+    },
+    {
+      begin(el, ms) {
+        const { preset, options } = settings(el);
+        const power = clampPower(options.power ?? 1) * clampPower(config.power);
+        const recipe = resolve(preset, { weight: options.weight, power });
+        // Power 0 turns the show off. The fill stays: it says how long is left.
+        const fill = attempt(() => charge(el, recipe, ms, isReduced() || power <= 0));
+        const hushRise = (options.sound ?? config.sound) && !muted && power > 0
+          ? attempt(() => rise(ms, config.volume * Math.min(1, power), recipe.pitch))
+          : null;
+        return () => {
+          fill?.cancel();
+          attempt(() => hushRise?.());
+        };
+      },
+      land(el) {
+        const { preset, options } = settings(el);
+        hit(el, preset, options);
+      },
+    },
+  );
+}
+
+/**
+ * Make a button that has to be held, for steps that are hard to undo. It fills
+ * up while held and lands with the preset's full weight. Works with a mouse, a
+ * finger, Enter and Space. Letting go early does nothing but call `onTap`.
+ *
+ * Plain clicks on these buttons are swallowed, so do the work in `onHold`, or
+ * listen for the `kerthunk:hold` event.
+ */
+export function hold(target: Target, preset: PresetName = 'delete', options: HoldOptions = {}): () => void {
+  resolve(preset, { weight: options.weight });
   if (!browser()) return () => {};
-  autoOff ??= delegate('[data-kerthunk]', (event, el) => {
-    const { kerthunk: name, kerthunkWeight: weight, kerthunkPower: power } = (el as HTMLElement).dataset;
-    respond(event, el, isPreset(name) ? name : 'tap', {
+  const settings = () => ({ preset, options });
+  if (typeof target === 'string') {
+    document.querySelector(target);
+    return holding((from) => (from instanceof Element ? from.closest(target) : null), settings);
+  }
+  const elements = target instanceof Element ? [target] : [...target];
+  return holding((from) => elements.find((el) => from instanceof Element && el.contains(from)) ?? null, settings);
+}
+
+/** What `data-kerthunk-*` says about one element. */
+function fromData(el: Element): { preset: PresetName; options: HoldOptions } {
+  const { kerthunk: name, kerthunkWeight: weight, kerthunkPower: power, kerthunkHold: ms, kerthunkCombo: combo } = (el as HTMLElement).dataset;
+  return {
+    preset: isPreset(name) ? name : ms === undefined ? 'tap' : 'delete',
+    options: {
       ...(weight && weight in weights ? { weight: weight as HitOptions['weight'] } : {}),
       ...(power ? { power: Number(power) } : {}),
+      ...(ms === undefined ? {} : { ms: Number(ms) }),
+      ...(combo === undefined || combo === 'false' ? {} : { combo: true }),
+    },
+  };
+}
+
+let autoOff: (() => void) | null = null;
+
+/** Wire up every `data-kerthunk="send"` and `data-kerthunk-hold` in the page, now and later. */
+export function auto(): () => void {
+  if (!browser()) return () => {};
+  if (!autoOff) {
+    const clicks = delegate('[data-kerthunk]', (event, el) => {
+      const { preset, options } = fromData(el);
+      respond(event, el, preset, options);
     });
-  });
+    const holds = holding((from) => (from instanceof Element ? from.closest('[data-kerthunk-hold]') : null), fromData);
+    autoOff = () => {
+      clicks();
+      holds();
+    };
+  }
   return () => {
     autoOff?.();
     autoOff = null;
